@@ -10,9 +10,33 @@ from itertools import combinations
 
 import rich
 
+from pdf_output import generate_pdf
+
 nums = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
-cheat_combos = [(9, 3), (6, 3), (26, 6), (26, 4)]
+cheat_combos = [
+    (4, 2),
+    (6, 3),
+    (7, 2),
+    (7, 3),
+    (8, 3),
+    (9, 3),
+    (10, 3),
+    (11, 2),
+    (13, 2),
+    (14, 2),
+    (19, 3),
+    (21, 6),
+    (23, 3),
+    (24, 3),
+    (26, 4),
+    (26, 5),
+    (26, 6),
+    (29, 4),
+    (32, 6),
+    (33, 5),
+    (35, 6),
+]
 
 
 @dataclass
@@ -23,9 +47,11 @@ class ComboResult:
     k: int
     combos: list[tuple[int, ...]]
     count: int = field(init=False)
+    all_digits: list[int] = field(init=False)
 
     def __post_init__(self) -> None:
         self.count = len(self.combos)
+        self.all_digits = sorted({digit for combo in self.combos for digit in combo})
 
 
 def get_combos(s: int, k: int) -> ComboResult:
@@ -44,6 +70,7 @@ def main():
     cheats = [get_combos(s, k) for (s, k) in sorted(cheat_combos)]
     for cheat in cheats:
         rich.print(cheat)
+    generate_pdf(cheats, "kakuro_cheatsheet.pdf")
 
 
 if __name__ == "__main__":

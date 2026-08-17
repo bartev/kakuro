@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "isort>=8.0.1",
+    "reportlab>=5.0.0",
     "rich>=15.0.0",
 ]
 
@@ -13,3 +14,7 @@ dependencies = [
 dev = [
     "ruff>=0.16.3",
 ]
+
+[[tool.uv.index]]
+url = "https://pypi.apple.com/simple"
+default = true
