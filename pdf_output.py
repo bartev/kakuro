@@ -52,6 +52,17 @@ def _draw_grid(
         c.drawCentredString(cx, cy, str(digit))
 
 
+def _line_capacity(grids_x: float, column_right: float) -> int:
+    """Number of grids that fit on one line between `grids_x` and `column_right`."""
+    width = column_right - grids_x
+    return max(1, int((width + GRID_GAP) // (GRID_SIZE + GRID_GAP)))
+
+
+def _lines_needed(combo_count: int, capacity: int) -> int:
+    """Number of wrapped lines needed to lay out `combo_count` grids."""
+    return -(-combo_count // capacity)
+
+
 def generate_pdf(cheats: list, filename: str) -> None:
     """Write one row per `ComboResult` in `cheats` to `filename`.
 
@@ -61,11 +72,14 @@ def generate_pdf(cheats: list, filename: str) -> None:
     continuation lines when a row runs out of column width. The
     fixed label column keeps grids aligned across rows. Rows flow
     down the first page column, then continue at the top of the
-    next column, and finally onto a new page.
+    next column, and finally onto a new page. A section that would
+    otherwise be split across columns starts fresh at the top of the
+    next column instead.
     """
     c = Canvas(filename, pagesize=letter)
     column = 0
     y = PAGE_HEIGHT - MARGIN - GRID_SIZE
+    column_top_y = y
 
     def advance_column() -> None:
         nonlocal column, y
@@ -73,7 +87,7 @@ def generate_pdf(cheats: list, filename: str) -> None:
         if column >= NUM_COLUMNS:
             c.showPage()
             column = 0
-        y = PAGE_HEIGHT - MARGIN - GRID_SIZE
+        y = column_top_y
 
     for cheat in cheats:
         if y < MARGIN:
@@ -82,6 +96,15 @@ def generate_pdf(cheats: list, filename: str) -> None:
         all_digits_x = COLUMN_X[column] + LABEL_WIDTH
         grids_x = all_digits_x + GRID_SIZE + ALL_DIGITS_GAP
         column_right = COLUMN_X[column] + COLUMN_WIDTH
+
+        capacity = _line_capacity(grids_x, column_right)
+        needed = _lines_needed(len(cheat.combos), capacity)
+        available = int((y - MARGIN) // (GRID_SIZE + GRID_GAP)) + 1
+        if needed > available and y != column_top_y:
+            advance_column()
+            all_digits_x = COLUMN_X[column] + LABEL_WIDTH
+            grids_x = all_digits_x + GRID_SIZE + ALL_DIGITS_GAP
+            column_right = COLUMN_X[column] + COLUMN_WIDTH
 
         c.setFont(LABEL_FONT, LABEL_SIZE)
         label = f"{cheat.sum} | {cheat.k}"
