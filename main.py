@@ -8,7 +8,6 @@ to `n`, where no number is used more than once.
 from dataclasses import dataclass, field
 from itertools import combinations
 
-import rich
 
 from pdf_output import generate_pdf
 
