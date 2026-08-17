@@ -1,0 +1,30 @@
+#+title: README - Kakuro
+#+date: 2026-08-16
+#+author: Bartev
+
+* Create a Kakuro cheatsheet
+
+* Requirements
+- Given an integer $n$, and number of cells $1 \le k \le 9$, find all combinations of $k$ numbers $1-9$ that sum up to $n$, where no number is used more than once.
+- Print the result nicely formatted.
+  - Include $n : k$, and how many combinations $c$ are possible
+  - Sort the combinations such that if the $k$ numbers are sorted and concatenated into a string, the resulting $c$ strings are sorted.
+  - e.g. $c = [8, 5, 3, 7]$ -> ~'3578'~
+  - Print each combination in a 3x3 grid 1,2,3\n4,5,6\n7,8,9 enclosed by a square
+- Read a list of ~n, k~, and create a nice pdf output sorted by ~n, k~
+  - e.g. Given [(27,5), (18,4), (18,3)], print the rows for (18,3), (18,4), (27,5)
+* Ideas
+** Getting combinations
+*** Brute force
+- Start with the list ~nums = =[1, 2, 3, 4, 5, 6, 7, 8, 9]~
+- Find all combinations of $k$ elements of the set ~nums~
+
+  $$
+  \comb{n}{r} = =\frac{n!}{r! (n-r)!}
+  $$
+  
+- Sum each combination, and keep the combos that sum up to $n$
+- 
+  
+  
+  
