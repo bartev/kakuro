@@ -1,3 +1,5 @@
+#!/usr/bin/env python
+
 """Kakuro cell expander
 
 Given an integer `n`, and number of cells `1 <= k <= 9`,
@@ -8,51 +10,14 @@ to `n`, where no number is used more than once.
 from dataclasses import dataclass, field
 from itertools import combinations
 
-
 from pdf_output import generate_pdf
 
+MAX_K = 9
 
-# TODO [2026-08-20] How can i find possible valid combos?
 
-cheat_combos = [
-    (3, [2]),
-    (4, [2]),
-    (5, [2]),
-    (6, [2, 3]),
-    (7, [2, 3]),
-    (8, [2, 3]),
-    (9, [2, 3]),
-    (10, [3, 4]),
-    (11, [2, 3, 4]),
-    (12, [2, 3]),
-    (13, [2, 3, 4]),
-    (14, [2, 3]),
-    (15, [2, 3, 4, 5]),
-    (16, [2, 4, 5]),
-    (17, [2, 3]),
-    (18, [3, 5]),
-    (19, [3, 4, 5]),
-    (20, [3, 4, 5]),
-    (21, [3, 5, 6]),
-    (22, [3, 4, 5, 6]),
-    (23, [3, 4, 6]),
-    (24, [3, 5, 6]),
-    (25, [4, 5, 6]),
-    (26, [4, 5, 6]),
-    (27, [6]),
-    (28, [4]),
-    (29, [4, 5]),
-    (30, [4, 5, 6]),
-    (31, [5, 6]),
-    (32, [5, 6]),
-    (33, [5, 6]),
-    (34, [5, 6]),
-    (35, [5, 6]),
-    (36, [6]),
-    (37, [6]),
-    (38, [6]),
-    (39, [6]),
-]
+def valid_sum_range(k: int) -> tuple[int, int]:
+    """Min/max achievable sum of `k` distinct digits from 1-9."""
+    return k * (k + 1) // 2, 9 * k - k * (k - 1) // 2
 
 
 @dataclass
@@ -83,12 +48,13 @@ def get_combos(s: int, k: int) -> ComboResult:
 
 
 def main():
-    """Iterate over all `cheat_combos`. Print the possible combos"""
-    # Get combos, remove duplicates and sort
-    combos = [(s, k) for s, lst in cheat_combos for k in lst]
-    cheats = [get_combos(s, k) for s, k in sorted(set(combos))]
-    # for cheat in cheats:
-    #     rich.print(cheat)
+    """Generate every achievable `(sum, k)` combo and render the cheatsheet."""
+    pairs = [
+        (s, k)
+        for k in range(2, MAX_K + 1)
+        for s in range(valid_sum_range(k)[0], valid_sum_range(k)[1] + 1)
+    ]
+    cheats = [get_combos(s, k) for s, k in pairs]
     generate_pdf(cheats, "kakuro_cheatsheet.pdf")
 
 
