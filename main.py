@@ -49,11 +49,11 @@ def get_combos(s: int, k: int) -> ComboResult:
 
 def main():
     """Generate every achievable `(sum, k)` combo and render the cheatsheet."""
-    pairs = [
+    pairs = sorted(
         (s, k)
         for k in range(2, MAX_K + 1)
         for s in range(valid_sum_range(k)[0], valid_sum_range(k)[1] + 1)
-    ]
+    )
     cheats = [get_combos(s, k) for s, k in pairs]
     generate_pdf(cheats, "kakuro_cheatsheet.pdf")
 
