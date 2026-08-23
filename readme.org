@@ -1,30 +1,37 @@
 #+title: README - Kakuro
-#+date: 2026-08-16
+#+date: 2026-08-23
 #+author: Bartev
 
 * Create a Kakuro cheatsheet
 
+Generates a PDF cheatsheet of Kakuro number combinations: for a given
+clue sum ~n~ and cell count ~k~, every set of ~k~ distinct digits
+(1-9) that adds up to ~n~.
+
 * Requirements
 - Given an integer $n$, and number of cells $1 \le k \le 9$, find all combinations of $k$ numbers $1-9$ that sum up to $n$, where no number is used more than once.
-- Print the result nicely formatted.
-  - Include $n : k$, and how many combinations $c$ are possible
-  - Sort the combinations such that if the $k$ numbers are sorted and concatenated into a string, the resulting $c$ strings are sorted.
-  - e.g. $c = [8, 5, 3, 7]$ -> ~'3578'~
-  - Print each combination in a 3x3 grid 1,2,3\n4,5,6\n7,8,9 enclosed by a square
-- Read a list of ~n, k~, and create a nice pdf output sorted by ~n, k~
-  - e.g. Given [(27,5), (18,4), (18,3)], print the rows for (18,3), (18,4), (27,5)
-* Ideas
-** Getting combinations
-*** Brute force
-- Start with the list ~nums = =[1, 2, 3, 4, 5, 6, 7, 8, 9]~
-- Find all combinations of $k$ elements of the set ~nums~
+- Sort each ~ComboResult~'s combos in ascending order (guaranteed by ~itertools.combinations~ on a sorted input list).
+- Read a curated list of ~(n, [k, ...])~ pairs (the sums/cell-counts that actually show up in Kakuro puzzles), expand and dedupe them into ~(n, k)~ pairs, and sort by ~n~ then ~k~.
+- Render the results as a PDF cheatsheet:
+  - Each ~(n, k)~ gets its own row, labeled ~n | k~.
+  - A red-bordered 3x3 grid shows every digit that appears in *any* combo for that row (digits placed at their fixed keypad position: 1,2,3 / 4,5,6 / 7,8,9).
+  - Each individual combo is drawn as its own 3x3 grid (only its digits shown), laid out after the label, wrapping onto new lines as needed.
+  - Rows flow down a two-column page layout, continuing onto new pages as needed.
 
-  $$
-  \comb{n}{r} = =\frac{n!}{r! (n-r)!}
-  $$
-  
-- Sum each combination, and keep the combos that sum up to $n$
-- 
-  
-  
-  
+* Implementation
+- ~main.py~
+  - ~cheat_combos~: hand-picked ~(sum, [k, ...])~ pairs to look up.
+  - ~get_combos(s, k)~: brute-forces all ~k~-length combinations of ~1-9~ that sum to ~s~, via ~itertools.combinations~.
+  - ~ComboResult~: dataclass holding a sum/k lookup's ~combos~, derived ~count~, and derived ~all_digits~ (the union of digits across all its combos).
+  - ~main()~: expands ~cheat_combos~ into individual ~(sum, k)~ pairs, dedupes and sorts them, computes a ~ComboResult~ for each, and hands them to ~generate_pdf~.
+- ~pdf_output.py~
+  - ~generate_pdf(cheats, filename)~: lays out one row per ~ComboResult~ using ReportLab, handling column/page wrapping so rows and combo grids never overflow.
+  - ~_draw_grid~: draws a single 3x3 keypad grid with only the given digits filled in.
+- Output: ~kakuro_cheatsheet.pdf~.
+
+* Ideas / possible extensions
+** Getting combinations
+- Current approach is brute force: generate all $k$-combinations of ~[1..9]~ and filter by sum. Fine at this scale ($\binom{9}{k}$ is small), but could be swapped for a closed-form/DP approach if the digit range ever grows.
+** Other
+- Currently ~cheat_combos~ is hardcoded per-puzzle; could take puzzle clues as input instead.
+
