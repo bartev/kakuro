@@ -7,6 +7,7 @@ digit-sets per run).
 """
 
 from dataclasses import dataclass, field
+from functools import cache
 from itertools import combinations
 
 MAX_K = 9
@@ -34,11 +35,16 @@ class ComboResult:
         self.all_digits = sorted({digit for combo in self.combos for digit in combo})
 
 
+@cache
 def get_combos(s: int, k: int) -> ComboResult:
     """Get all combos of `k` elements of 1-9 that sum up to `s`.
 
     `itertools.combinations` guarantees each tuple comes out in sorted
-    order (since `nums` is sorted).
+    order (since `nums` is sorted). Cached -- `(s, k)` ranges over only a
+    few hundred distinct pairs, but `fill.py`'s ambiguity bias calls this
+    for every candidate digit at every backtracking node, so recomputing
+    from scratch each time is pure waste. Safe to cache since callers
+    only ever read the result, never mutate it.
     """
     nums = [1, 2, 3, 4, 5, 6, 7, 8, 9]
     return ComboResult(
