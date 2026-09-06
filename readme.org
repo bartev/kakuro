@@ -2,36 +2,104 @@
 #+date: 2026-08-23
 #+author: Bartev
 
-* Create a Kakuro cheatsheet
+* Overview
+
+A CLI that generates printable Kakuro puzzles (and a matching solution
+sheet), plus the original combo cheatsheet generator. Both are exposed
+through one entry point, ~kakuro~:
+
+#+begin_src sh
+kakuro generate --width 9 --height 9 --difficulty medium
+kakuro cheatsheet
+#+end_src
+
+* Package layout
+
+#+begin_example
+src/kakuro/
+  models.py             Cell, Run, Puzzle, runs_from_cells -- the shared
+                         contract every other module depends on.
+  combos.py              k-digit combos summing to n (the original
+                         cheatsheet logic).
+  difficulty.py         Named tiers (easy/medium/hard/expert) -> layout
+                         density, default max run length, ambiguity bias.
+  layout.py               Carves black/white cells and repairs run lengths.
+  fill.py                   Backtracking 1-9 digit fill over a layout.
+  solver.py               CSP solver used to verify a puzzle has exactly
+                         one solution.
+  generator.py         Orchestrates layout -> fill -> clues -> uniqueness
+                         retry into one reproducible Puzzle.
+  cli.py                    argparse entry point: `kakuro generate`,
+                         `kakuro cheatsheet`.
+  render/
+    puzzle_pdf.py       Renders a Puzzle (blank or solved) to PDF.
+    cheatsheet_pdf.py    The original combo-cheatsheet PDF renderer.
+tests/                    Mirrors src/kakuro/.
+macos/KakuroGenerator/   SwiftUI portability spike that shells out to the
+                         installed `kakuro` CLI.
+#+end_example
+
+* `kakuro generate`
+
+Generates a puzzle PDF and a matching solution PDF for a given size and
+difficulty, reproducible from a printed seed:
+
+#+begin_src sh
+kakuro generate --width W --height H --difficulty {easy,medium,hard,expert} \
+  [--seed N] [--max-run-length N] [--cell-size PT] \
+  [--page-size letter|a4|legal|tabloid] [--output-dir DIR] [--name NAME]
+#+end_src
+
+- Omitting ~--seed~ picks one at random and prints it, so the exact run
+  can be reproduced afterwards.
+- ~--max-run-length~ overrides the difficulty preset's default (valid
+  range 2-9); each difficulty tier keeps its default short (2-3) because
+  a random fill's clue sums become vanishingly unlikely to be globally
+  unique once runs grow much longer, at everyday grid sizes -- see
+  ~generator.py~'s module docstring.
+- Row 0 and column 0 are always black (they hold clues for runs that
+  start at the grid's edge), matching a scanned real Kakuro puzzle
+  (~kakuro_scanned_example.png~): diagonally split black cells, the
+  across sum in the top-right triangle, the down sum in the bottom-left.
+- Writes ~<name>_puzzle.pdf~ (blank) and ~<name>_solution.pdf~ (filled)
+  to ~--output-dir~ (default ~.~); both carry a footer (size, difficulty,
+  seed, max run length) so a printed sheet is self-documenting.
+- Raises a clean, non-zero-exit error (no traceback) if no unique puzzle
+  can be found within the retry budget, or if the requested grid doesn't
+  fit the page at the requested cell size.
+
+* `kakuro cheatsheet`
 
 Generates a PDF cheatsheet of Kakuro number combinations: for a given
-clue sum ~n~ and cell count ~k~, every set of ~k~ distinct digits
-(1-9) that adds up to ~n~.
+clue sum ~n~ and cell count ~k~, every set of ~k~ distinct digits (1-9)
+that adds up to ~n~. This is the original tool this repo started as
+(previously ~main.py~ / ~pdf_output.py~, now ~cli.py~ /
+~render/cheatsheet_pdf.py~), unchanged in behavior.
 
-* Requirements
+** Requirements
 - Given an integer $n$, and number of cells $1 \le k \le 9$, find all combinations of $k$ numbers $1-9$ that sum up to $n$, where no number is used more than once.
 - Sort each ~ComboResult~'s combos in ascending order (guaranteed by ~itertools.combinations~ on a sorted input list).
-- Read a curated list of ~(n, [k, ...])~ pairs (the sums/cell-counts that actually show up in Kakuro puzzles), expand and dedupe them into ~(n, k)~ pairs, and sort by ~n~ then ~k~.
+- Expand every valid ~(sum, k)~ pair (per ~combos.valid_sum_range~) and sort by ~sum~ then ~k~.
 - Render the results as a PDF cheatsheet:
   - Each ~(n, k)~ gets its own row, labeled ~n | k~.
   - A red-bordered 3x3 grid shows every digit that appears in *any* combo for that row (digits placed at their fixed keypad position: 1,2,3 / 4,5,6 / 7,8,9).
   - Each individual combo is drawn as its own 3x3 grid (only its digits shown), laid out after the label, wrapping onto new lines as needed.
   - Rows flow down a two-column page layout, continuing onto new pages as needed.
-
-* Implementation
-- ~main.py~
-  - ~cheat_combos~: hand-picked ~(sum, [k, ...])~ pairs to look up.
-  - ~get_combos(s, k)~: brute-forces all ~k~-length combinations of ~1-9~ that sum to ~s~, via ~itertools.combinations~.
-  - ~ComboResult~: dataclass holding a sum/k lookup's ~combos~, derived ~count~, and derived ~all_digits~ (the union of digits across all its combos).
-  - ~main()~: expands ~cheat_combos~ into individual ~(sum, k)~ pairs, dedupes and sorts them, computes a ~ComboResult~ for each, and hands them to ~generate_pdf~.
-- ~pdf_output.py~
-  - ~generate_pdf(cheats, filename)~: lays out one row per ~ComboResult~ using ReportLab, handling column/page wrapping so rows and combo grids never overflow.
-  - ~_draw_grid~: draws a single 3x3 keypad grid with only the given digits filled in.
-- Output: ~kakuro_cheatsheet.pdf~.
+- Output: ~kakuro_cheatsheet.pdf~ in the current directory.
 
 * Ideas / possible extensions
 ** Getting combinations
 - Current approach is brute force: generate all $k$-combinations of ~[1..9]~ and filter by sum. Fine at this scale ($\binom{9}{k}$ is small), but could be swapped for a closed-form/DP approach if the digit range ever grows.
+** Generation
+- ~generator.py~ verifies uniqueness by generate-and-check (random fill,
+  derive clue sums, confirm exactly one solution), not by constructing a
+  puzzle that's unique by design. That's fine at the short run lengths
+  the presets default to, but makes long-run, high-ambiguity puzzles
+  (bigger boards at ~hard~/~expert~) unreliable to generate within the
+  retry budget -- a smarter constructive approach would be needed to
+  make longer runs practical.
 ** Other
-- Currently ~cheat_combos~ is hardcoded per-puzzle; could take puzzle clues as input instead.
+- No multi-page tiling for puzzles that don't fit one page at the
+  requested cell size -- the CLI just errors out with the max size that
+  does fit.
 

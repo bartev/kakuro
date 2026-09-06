@@ -7,9 +7,14 @@ with a red-bordered grid showing every digit that appears in any of
 its combos.
 """
 
-from reportlab.lib.colors import red
+from collections.abc import Sequence
+
+from reportlab.lib.colors import Color, red
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen.canvas import Canvas
+
+from kakuro.combos import ComboResult
+from kakuro.render.fonts import BOLD, REGULAR
 
 GRID_SIZE = 30
 GRID_GAP = 6
@@ -19,8 +24,8 @@ ALL_DIGITS_GAP = 6
 COLUMN_GAP = 24
 NUM_COLUMNS = 2
 MARGIN = 40
-FONT = "Helvetica"
-LABEL_FONT = "Helvetica-Bold"
+FONT = REGULAR
+LABEL_FONT = BOLD
 LABEL_SIZE = 11
 PAGE_WIDTH, PAGE_HEIGHT = letter
 
@@ -30,7 +35,11 @@ COLUMN_X = [MARGIN + i * (COLUMN_WIDTH + COLUMN_GAP) for i in range(NUM_COLUMNS)
 
 
 def _draw_grid(
-    c: Canvas, x: float, y: float, digits: list[int], border_color=None
+    c: Canvas,
+    x: float,
+    y: float,
+    digits: Sequence[int],
+    border_color: Color | None = None,
 ) -> None:
     """Draw one 3x3 grid with its bottom-left corner at (x, y).
 
@@ -63,7 +72,7 @@ def _lines_needed(combo_count: int, capacity: int) -> int:
     return -(-combo_count // capacity)
 
 
-def generate_pdf(cheats: list, filename: str) -> None:
+def generate_pdf(cheats: list[ComboResult], filename: str) -> None:
     """Write one row per `ComboResult` in `cheats` to `filename`.
 
     Each row starts with a red-bordered grid of `all_digits`, then a
