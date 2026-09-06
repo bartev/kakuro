@@ -64,7 +64,7 @@ def get_preset(name: str) -> DifficultyPreset:
     try:
         return PRESETS[name]
     except KeyError:
-        valid = ", ".join(sorted(PRESETS))
+        valid = ", ".join(PRESETS)
         raise ValueError(
             f"unknown difficulty {name!r} -- expected one of: {valid}"
         ) from None
@@ -91,7 +91,7 @@ def resolve_difficulty_name(value: str) -> str:
     try:
         index = int(value)
     except ValueError:
-        valid = ", ".join(sorted(PRESETS))
+        valid = ", ".join(PRESETS)
         raise ValueError(
             f"unknown difficulty {value!r} -- expected one of: {valid}, or "
             f"1-{len(DIFFICULTY_ORDER)}"

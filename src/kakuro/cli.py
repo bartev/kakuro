@@ -67,9 +67,7 @@ def generate(
     ] = 30.0,
     page_size: Annotated[
         str,
-        typer.Option(
-            "--page-size", "-p", help=f"One of: {', '.join(sorted(PAGE_SIZES))}."
-        ),
+        typer.Option("--page-size", "-p", help=f"One of: {', '.join(PAGE_SIZES)}."),
     ] = "letter",
     output_dir: Annotated[
         Path,
@@ -98,7 +96,7 @@ def generate(
         raise typer.BadParameter(str(exc), param_hint="--difficulty") from exc
     if page_size not in PAGE_SIZES:
         raise typer.BadParameter(
-            f"must be one of {sorted(PAGE_SIZES)}", param_hint="--page-size"
+            f"must be one of {list(PAGE_SIZES)}", param_hint="--page-size"
         )
     if max_run_length is not None and not (
         MIN_MAX_RUN_LENGTH <= max_run_length <= MAX_MAX_RUN_LENGTH

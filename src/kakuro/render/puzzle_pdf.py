@@ -37,7 +37,7 @@ def _page_size(page_size: str) -> tuple[float, float]:
         return PAGE_SIZES[page_size]
     except KeyError:
         raise ValueError(
-            f"unknown page_size {page_size!r}; choose one of {sorted(PAGE_SIZES)}"
+            f"unknown page_size {page_size!r}; choose one of {list(PAGE_SIZES)}"
         ) from None
 
 
