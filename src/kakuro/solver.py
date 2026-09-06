@@ -45,20 +45,10 @@ def count_solutions(
     Returns:
         The true solution count if it is below `limit`, otherwise `limit`.
     """
-    runs = runs_from_cells(cells, width, height)
-    run_combos: dict[Run, list[frozenset[int]]] = {}
-    for run in runs:
-        combos = [
-            frozenset(combo) for combo in get_combos(run.clue_sum, run.length).combos
-        ]
-        if not combos:
-            return 0
-        run_combos[run] = combos
-
-    runs_by_cell: dict[Coord, list[Run]] = {}
-    for run in runs:
-        for coord in run.cells:
-            runs_by_cell.setdefault(coord, []).append(run)
+    prepared = _prepare_search(cells, width, height)
+    if prepared is None:
+        return 0
+    run_combos, runs_by_cell = prepared
 
     search = _CountingSearch(runs_by_cell, run_combos, limit, max_nodes)
     try:
@@ -86,6 +76,33 @@ def find_ambiguity(
         is exhausted before a second solution is found (ambiguity
         unconfirmed, not ruled out).
     """
+    prepared = _prepare_search(cells, width, height)
+    if prepared is None:
+        return None
+    run_combos, runs_by_cell = prepared
+
+    search = _CountingSearch(runs_by_cell, run_combos, limit=2, max_nodes=max_nodes)
+    try:
+        search.run()
+    except _SearchBudgetExceeded:
+        return None
+    if len(search.solutions) < 2:
+        return None
+    return search.solutions[0], search.solutions[1]
+
+
+def _prepare_search(
+    cells: list[Cell], width: int, height: int
+) -> tuple[dict[Run, list[frozenset[int]]], dict[Coord, list[Run]]] | None:
+    """Build each run's candidate combos and a coord -> runs index.
+
+    Shared setup for `count_solutions` and `find_ambiguity`, which
+    otherwise both need it before constructing a `_CountingSearch`.
+
+    Returns:
+        `None` if some run's clue sum admits no valid combo at all --
+        the puzzle is unsatisfiable, independent of any search.
+    """
     runs = runs_from_cells(cells, width, height)
     run_combos: dict[Run, list[frozenset[int]]] = {}
     for run in runs:
@@ -101,14 +118,7 @@ def find_ambiguity(
         for coord in run.cells:
             runs_by_cell.setdefault(coord, []).append(run)
 
-    search = _CountingSearch(runs_by_cell, run_combos, limit=2, max_nodes=max_nodes)
-    try:
-        search.run()
-    except _SearchBudgetExceeded:
-        return None
-    if len(search.solutions) < 2:
-        return None
-    return search.solutions[0], search.solutions[1]
+    return run_combos, runs_by_cell
 
 
 class _SearchBudgetExceeded(Exception):
