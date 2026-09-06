@@ -18,7 +18,7 @@ from typing import Annotated
 import typer
 
 from kakuro.combos import MAX_K, get_combos, valid_sum_range
-from kakuro.difficulty import PRESETS
+from kakuro.difficulty import DIFFICULTY_ORDER, resolve_difficulty_name
 from kakuro.generator import (
     MAX_MAX_RUN_LENGTH,
     MIN_MAX_RUN_LENGTH,
@@ -30,6 +30,9 @@ from kakuro.render.cheatsheet_pdf import generate_pdf
 from kakuro.render.puzzle_pdf import PAGE_SIZES, render_puzzle_pdf
 
 CHEATSHEET_FILENAME = "kakuro_cheatsheet.pdf"
+DIFFICULTY_HELP = ", ".join(
+    f"{index}={name}" for index, name in enumerate(DIFFICULTY_ORDER, start=1)
+)
 
 app = typer.Typer(help="Generate printable Kakuro puzzles.", no_args_is_help=True)
 
@@ -42,9 +45,7 @@ def generate(
     ],
     difficulty: Annotated[
         str,
-        typer.Option(
-            "--difficulty", "-d", help=f"One of: {', '.join(sorted(PRESETS))}."
-        ),
+        typer.Option("--difficulty", "-d", help=f"One of: {DIFFICULTY_HELP}."),
     ],
     seed: Annotated[
         int | None,
@@ -91,10 +92,10 @@ def generate(
     ] = False,
 ) -> None:
     """Generate a puzzle PDF and its matching solution PDF."""
-    if difficulty not in PRESETS:
-        raise typer.BadParameter(
-            f"must be one of {sorted(PRESETS)}", param_hint="--difficulty"
-        )
+    try:
+        difficulty_name = resolve_difficulty_name(difficulty)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--difficulty") from exc
     if page_size not in PAGE_SIZES:
         raise typer.BadParameter(
             f"must be one of {sorted(PAGE_SIZES)}", param_hint="--page-size"
@@ -112,7 +113,7 @@ def generate(
         puzzle = generate_fn(
             width=width,
             height=height,
-            difficulty=difficulty,
+            difficulty=difficulty_name,
             seed=seed,
             max_run_length=max_run_length,
         )
@@ -127,7 +128,9 @@ def generate(
             err=True,
         )
 
-    resolved_name = name or f"kakuro_{width}x{height}_{difficulty}_seed{puzzle.seed}"
+    resolved_name = (
+        name or f"kakuro_{width}x{height}_{difficulty_name}_seed{puzzle.seed}"
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
     puzzle_path = output_dir / f"{resolved_name}_puzzle.pdf"
     solution_path = output_dir / f"{resolved_name}_solution.pdf"

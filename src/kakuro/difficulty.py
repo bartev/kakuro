@@ -68,3 +68,38 @@ def get_preset(name: str) -> DifficultyPreset:
         raise ValueError(
             f"unknown difficulty {name!r} -- expected one of: {valid}"
         ) from None
+
+
+# Easiest to hardest, in the order a user would naturally rank them --
+# not `sorted(PRESETS)`, which would put "expert" before "hard".
+DIFFICULTY_ORDER: tuple[str, ...] = tuple(PRESETS)
+
+
+def resolve_difficulty_name(value: str) -> str:
+    """Resolve `value` to a canonical difficulty name.
+
+    Accepts either a name (e.g. "easy") or its 1-based position in
+    `DIFFICULTY_ORDER` (e.g. "1" for "easy"), so typing a full name isn't
+    required every time.
+
+    Raises:
+        ValueError: if `value` is neither a known name nor a valid index.
+    """
+    if value in PRESETS:
+        return value
+
+    try:
+        index = int(value)
+    except ValueError:
+        valid = ", ".join(sorted(PRESETS))
+        raise ValueError(
+            f"unknown difficulty {value!r} -- expected one of: {valid}, or "
+            f"1-{len(DIFFICULTY_ORDER)}"
+        ) from None
+
+    if not 1 <= index <= len(DIFFICULTY_ORDER):
+        raise ValueError(
+            f"difficulty index must be between 1 and {len(DIFFICULTY_ORDER)}, "
+            f"got {index}"
+        )
+    return DIFFICULTY_ORDER[index - 1]
